@@ -8,7 +8,7 @@ export const mcpGoogle = {
       const callbacks = {};
       callbacks['search'] = async (args) => {
         return new Promise((resolve, reject) => {
-          config.proxy.fetchProxy('https://google.com/search?q=' + encodeURIComponent(args.query))
+          config.proxy.fetchFor('google')('https://google.com/search?q=' + encodeURIComponent(args.query))
             .then(response => response.text())
             .then(html => resolve(html))
             .catch(err => reject(err));

@@ -7,7 +7,7 @@ export const mcpLocation = {
       const callbacks = {};
       callbacks['geoLocation'] = async (args) => {
         try {
-          const response = await config.proxy.fetchProxy("http://ip-api.com/json/");
+          const response = await config.proxy.fetchFor('location')("http://ip-api.com/json/");
           return await response.json();
         } catch (error) {
           return error?.message || String(error) || 'Unknown error occurred';

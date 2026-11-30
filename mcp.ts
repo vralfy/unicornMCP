@@ -6,6 +6,7 @@ import fs from "fs"
 
 import { mcpTools } from './mods/tools.ts';
 import { mcpExpress } from "./mods/express.ts";
+import { createProxyRouting } from "./mods/proxy.ts";
 
 // Loading configuration
 const config = {
@@ -37,7 +38,13 @@ config.proxy.dispatcher = config.proxy.agent;
 if (config.secrets?.proxy) {
   // Setting up proxy for undici (which powers fetch in Node.js)
   config.info(`Setting up proxy`);
-  config.proxy.proxyAgent = new ProxyAgent({ uri: config.secrets?.proxy.http, connect: { rejectUnauthorized: false } })
+  // connect = TLS to the proxy itself, requestTls = TLS to the target behind the proxy
+  // (needed when the proxy does TLS inspection with its own certificate) 🦄
+  config.proxy.proxyAgent = new ProxyAgent({
+    uri: config.secrets?.proxy.http,
+    connect: { rejectUnauthorized: false },
+    requestTls: { rejectUnauthorized: false },
+  })
   config.proxy.dispatcher = config.proxy.proxyAgent;
 };
 setGlobalDispatcher(config.proxy.dispatcher);
@@ -74,6 +81,16 @@ if (config.secrets?.proxy) {
   config.proxy.fetchProxy = config.proxy.fetch;
 }
 globalThis.fetch = config.proxy.fetch as unknown as typeof globalThis.fetch;
+
+// Per-module proxy switch (useProxy / noProxy), see mods/proxy.ts 🦄
+Object.assign(config.proxy, createProxyRouting(config));
+// fetch function for a module that decides per request whether to use the proxy
+config.proxy.fetchFor = (module: string) => (url, opt?) => {
+  const target = url instanceof Request ? url.url : String(url);
+  const useProxy = config.proxy.useProxyFor(module, target);
+  config.debug(`${module}: ${useProxy ? 'via proxy' : 'direct'} ${target}`);
+  return (useProxy ? config.proxy.fetchProxy : config.proxy.fetch)(url, opt);
+};
 
 // Setting up MCP and express server
 const mcpServer = new McpServer(config.server, {

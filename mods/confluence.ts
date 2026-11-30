@@ -15,13 +15,8 @@ export const mcpConfluence = {
       }
 
       const baseUrl = String(server.baseUrl).replace(/\/+$/, '');
-      const hostname = new URL(baseUrl).hostname;
-      const noProxy: string[] = config.secrets?.proxy?.noProxy ?? [];
-      const bypassProxy = server.useProxy === false
-        || noProxy.some((entry) => {
-          const suffix = String(entry).replace(/^\*?\./, '');
-          return hostname === suffix || hostname.endsWith('.' + suffix);
-        });
+      // useProxy setting (see mcp.ts), otherwise proxy unless the host matches proxy.noProxy
+      const bypassProxy = !config.proxy.useProxyFor('confluence', baseUrl);
       const doFetch = bypassProxy ? config.proxy.fetch : config.proxy.fetchProxy;
 
       const authHeader = server.token
@@ -37,12 +32,28 @@ export const mcpConfluence = {
           const response = await doFetch(url, {
             headers: { Authorization: authHeader, Accept: 'application/json' },
             signal: controller.signal,
+            redirect: 'manual',
           });
+          // A redirect usually means Confluence moved (e.g. to Atlassian Cloud) and baseUrl is outdated
+          if (response.status >= 300 && response.status < 400) {
+            throw new Error(`Confluence redirects ${url} -> ${response.headers.get('location')} (HTTP ${response.status}); update confluence.server.baseUrl in secrets.json`);
+          }
           const text = await response.text();
           if (!response.ok) {
             throw new Error(`HTTP ${response.status} for ${url}: ${text.slice(0, 300)}`);
           }
           return JSON.parse(text);
+        } catch (error: any) {
+          // Node's fetch hides the real reason (DNS, refused, TLS, ...) in error.cause
+          const cause = error?.cause;
+          if (cause) {
+            const detail = [cause.code, cause.message].filter(Boolean).join(': ');
+            throw new Error(`${error.message} for ${url} (${bypassProxy ? 'direct' : 'via proxy'}): ${detail}`);
+          }
+          if (error?.name === 'AbortError') {
+            throw new Error(`Timeout after 20s for ${url} (${bypassProxy ? 'direct' : 'via proxy'})`);
+          }
+          throw error;
         } finally {
           clearTimeout(timeoutId);
         }

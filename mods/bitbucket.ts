@@ -11,11 +11,15 @@ export const mcpBitbucket = {
         return;
       }
 
+      const bitbucketServer = config.secrets.bitbucket.server;
       const bitbucket = new Bitbucket.Bitbucket({
+        ...bitbucketServer,
         request: {
           timeout: 20,
+          ...(bitbucketServer.request ?? {}),
+          // Route requests through the per-module proxy switch (see mcp.ts) instead of node-fetch's default agent
+          ...(config.proxy?.fetchFor ? { fetch: config.proxy.fetchFor('bitbucket') } : {}),
         },
-        ...config.secrets.bitbucket.server
       });
 
       const callbacks = {};

@@ -1,4 +1,5 @@
 import JiraApi from "jira-client";
+import postmanRequest from "postman-request";
 import z from "zod";
 import { registerMCPResource, registerMCPTool } from "./abstract.ts";
 
@@ -10,12 +11,29 @@ export const mcpJira = {
         reject(new Error("No Jira server config found"));
         return;
       }
-      const jira = new JiraApi({
+      const jiraServer = {
         "protocol": "https",
         "apiVersion": 2,
         "strictSSL": true,
         ...config.secrets.jira.server
+      };
+      // jira-client uses postman-request instead of fetch, so the proxy is passed per request.
+      // proxy: null explicitly disables HTTP(S)_PROXY from the environment.
+      const proxyUri = config.proxy?.uriFor?.('jira', `${jiraServer.protocol}://${jiraServer.host}`) ?? null;
+      config.debug?.(`Jira: ${proxyUri ? 'via proxy' : 'direct'}`);
+      // Same behaviour as jira-client's built-in request function, plus the proxy option
+      const requestWithProxy = (options) => new Promise((resolve, reject) => {
+        postmanRequest({ ...options, proxy: proxyUri }, (err, httpResponse) => {
+          if (err) {
+            reject(err);
+          } else if (httpResponse.statusCode >= 400) {
+            reject(httpResponse.body);
+          } else {
+            resolve(httpResponse.body);
+          }
+        });
       });
+      const jira = new JiraApi({ ...jiraServer, request: requestWithProxy });
       const callbacks = {};
 
       [
@@ -40,12 +58,13 @@ export const mcpJira = {
       });
 
       callbacks['Ticket'] = async (args) => {
-        const url = config.secrets.jira.server.protocol + '://' + config.secrets.jira.server.host + '/browse/' + (args.ticketId || '');
+        const url = jiraServer.protocol + '://' + jiraServer.host + '/browse/' + (args.ticketId || '');
         const ticket = await jira.findIssue(args.ticketId);
         ticket.url = url;
 
+        // Resolves the parent chain (sub-task -> story -> epic)
         if (ticket?.fields?.parent?.key) {
-          ticket.parent = await callbacks['getTicket'](ticket.fields.parent.key);
+          ticket.parent = await callbacks['Ticket']({ ticketId: ticket.fields.parent.key });
         }
 
         return ticket;

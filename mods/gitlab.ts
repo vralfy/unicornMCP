@@ -84,9 +84,18 @@ export const mcpGitlab = {
           signal: controller.signal,
         };
 
-        const response = await config.proxy.fetch(url, opt);
-        clearTimeout(timeoutId);
-        return asText ? await response.text() : await response.json();
+        try {
+          const response = await config.proxy.fetchFor('gitlab')(url, opt);
+          // Report HTTP errors (e.g. 401 invalid token, 404 unknown project) instead of returning the error body as data
+          if (!response.ok) {
+            const body = await response.text();
+            throw new Error(`GitLab HTTP ${response.status} for ${serverConfig.host}/api/v4/${path}: ${body.slice(0, 300)}`);
+          }
+          return asText ? await response.text() : await response.json();
+        } finally {
+          // Also on errors, otherwise the timer keeps running and aborts nothing
+          clearTimeout(timeoutId);
+        }
       };
 
       const enc = (v) => encodeURIComponent(String(v));
