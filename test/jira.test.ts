@@ -21,7 +21,7 @@ describe("mcpJira", () => {
     JiraApiMock.mockClear();
     postmanRequestMock.mockReset();
     for (const method of ['getCurrentUser', 'getProject', 'findIssue', 'getIssueChangelog', 'getBoard', 'getLastSprintForRapidView',
-      'getSprintIssues', 'listTransitions', 'getComments', 'getIssueWorklogs', 'searchJira']) {
+      'getSprintIssues', 'listTransitions', 'getComments', 'getIssueWorklogs', 'searchJira', 'getIssuesForBacklog']) {
       jiraInstance[method] = jest.fn().mockResolvedValue({ method });
     }
     ({ config } = createTestConfig({ secrets: { jira: { server } } }));
@@ -74,6 +74,134 @@ describe("mcpJira", () => {
       expect(ticket.parent.url).toBe('https://jira.example.com/jira/browse/UNI-2');
       expect(ticket.parent.parent.key).toBe('UNI-1');
       expect(ticket.parent.parent.parent).toBeUndefined();
+    });
+  });
+
+  describe("jirateambacklog", () => {
+    const backlog = {
+      total: 120,
+      issues: [{
+        key: 'UNI-7',
+        fields: {
+          summary: 'Glitter pipeline', issuetype: { name: 'Story' }, status: { name: 'Offen' }, priority: { name: '3' },
+          assignee: { displayName: 'Uni Corn' }, labels: ['DEVOPS'], fixVersions: [{ name: 'R1' }], customfield_99: 'dropped',
+        },
+      }, {
+        key: 'UNI-8',
+        fields: { summary: 'Unassigned', issuetype: { name: 'Bug' }, status: { name: 'Offen' }, priority: { name: '2' } },
+      }],
+    };
+
+    const registerWith = async (overrides: Record<string, any>) => {
+      ({ config } = createTestConfig({ secrets: { jira: { server } }, ...overrides }));
+      mcp = createFakeMcp();
+      await mcpJira.register(config, mcp, undefined);
+    };
+
+    it("is registered as tool", () => {
+      expect(mcp.tools['jirateambacklog']).toBeDefined();
+    });
+
+    it("needs a board when no default is configured", async () => {
+      expect(await callTool(mcp, 'jirateambacklog')).toContain('No board given');
+      expect(jiraInstance['getIssuesForBacklog']).not.toHaveBeenCalled();
+    });
+
+    it("loads the backlog of the default board from config.json and returns a compact list", async () => {
+      await registerWith({ jira: { teamBoardId: 3413 } });
+      jiraInstance['getIssuesForBacklog'].mockResolvedValue(backlog);
+      const result = await callToolJson(mcp, 'jirateambacklog');
+      expect(jiraInstance['getIssuesForBacklog']).toHaveBeenCalledWith('3413', 0, 50,
+        'issuetype not in subTaskIssueTypes() AND assignee is EMPTY', true, 'summary,issuetype,status,priority,assignee,labels,fixVersions');
+      expect(result).toEqual({
+        boardId: '3413',
+        total: 120,
+        shown: 2,
+        issues: [
+          { key: 'UNI-7', summary: 'Glitter pipeline', type: 'Story', status: 'Offen', priority: '3', assignee: 'Uni Corn', labels: ['DEVOPS'], fixVersions: ['R1'], url: 'https://jira.example.com/jira/browse/UNI-7' },
+          { key: 'UNI-8', summary: 'Unassigned', type: 'Bug', status: 'Offen', priority: '2', assignee: null, labels: [], fixVersions: [], url: 'https://jira.example.com/jira/browse/UNI-8' },
+        ],
+      });
+    });
+
+    it("reads the default board from secrets.json too and mentions it in the description", async () => {
+      await registerWith({ secrets: { jira: { server, teamBoardId: '42' } } });
+      expect(mcp.tools['jirateambacklog'].meta.description).toContain('Defaults to board 42');
+      jiraInstance['getIssuesForBacklog'].mockResolvedValue({ total: 0, issues: [] });
+      await callTool(mcp, 'jirateambacklog');
+      expect(jiraInstance['getIssuesForBacklog'].mock.calls[0][0]).toBe('42');
+    });
+
+    it("passes board, JQL filter and max results", async () => {
+      await registerWith({ jira: { teamBoardId: 3413 } });
+      jiraInstance['getIssuesForBacklog'].mockResolvedValue({ total: 0, issues: [] });
+      await callTool(mcp, 'jirateambacklog', { boardId: '7', jql: 'priority = 2 OR labels = X', maxResults: 10 });
+      expect(jiraInstance['getIssuesForBacklog']).toHaveBeenCalledWith('7', 0, 10,
+        'issuetype not in subTaskIssueTypes() AND assignee is EMPTY AND (priority = 2 OR labels = X)', true, expect.any(String));
+    });
+
+    describe("filters", () => {
+      const jqlFor = async (args: any) => {
+        jiraInstance['getIssuesForBacklog'].mockClear().mockResolvedValue({ total: 0, issues: [] });
+        await callTool(mcp, 'jirateambacklog', args);
+        return jiraInstance['getIssuesForBacklog'].mock.calls[0][3];
+      };
+
+      beforeEach(() => registerWith({ jira: { teamBoardId: 3413 } }));
+
+      it("lists assigned issues only on request", async () => {
+        expect(await jqlFor({ assigned: true })).toBe('issuetype not in subTaskIssueTypes()');
+        expect(await jqlFor({ assigned: false })).toBe('issuetype not in subTaskIssueTypes() AND assignee is EMPTY');
+      });
+
+      it("lists sub-tasks only on request", async () => {
+        expect(await jqlFor({ includeSubtasks: true })).toBe('assignee is EMPTY');
+        expect(await jqlFor({ includeSubtasks: true, assigned: true })).toBeUndefined();
+        expect(await jqlFor({ includeSubtasks: true, assigned: true, jql: 'labels = X' })).toBe('(labels = X)');
+      });
+
+      it("filters by a single tag", async () => {
+        expect(await jqlFor({ assigned: true, tags: 'DEVOPS' })).toBe('issuetype not in subTaskIssueTypes() AND labels = "DEVOPS"');
+      });
+
+      it("requires all of several tags and ignores empty ones", async () => {
+        expect(await jqlFor({ assigned: true, includeSubtasks: true, tags: ['DEVOPS', ' ', 'Q1'] })).toBe('labels = "DEVOPS" AND labels = "Q1"');
+      });
+
+      it("quotes tags so they cannot break the JQL", async () => {
+        expect(await jqlFor({ assigned: true, includeSubtasks: true, tags: 'a" OR project = X OR labels = "b' }))
+          .toBe('labels = "a\\" OR project = X OR labels = \\"b"');
+      });
+    });
+
+    describe("resources", () => {
+      it("offers only the board template without a default board", () => {
+        expect(mcp.resources['jirateambacklogresource']).toBeUndefined();
+        expect(mcp.resources['jirateambacklogofboardresource'].uri.uriTemplate.toString()).toBe('jira://teambacklogofboard/{boardId}');
+      });
+
+      it("offers the default board as fixed URI", async () => {
+        await registerWith({ jira: { teamBoardId: 3413 } });
+        expect(mcp.resources['jirateambacklogresource'].uri).toBe('jira://teambacklog');
+        jiraInstance['getIssuesForBacklog'].mockResolvedValue(backlog);
+        const result = await mcp.resources['jirateambacklogresource'].handler(new URL('jira://teambacklog'), {});
+        expect(JSON.parse(result.contents[0].text).issues.map((i: any) => i.key)).toEqual(['UNI-7', 'UNI-8']);
+        expect(jiraInstance['getIssuesForBacklog']).toHaveBeenCalledWith('3413', 0, 50,
+          'issuetype not in subTaskIssueTypes() AND assignee is EMPTY', true, expect.any(String));
+      });
+
+      it("loads the backlog of the board from the template URI", async () => {
+        jiraInstance['getIssuesForBacklog'].mockResolvedValue({ total: 0, issues: [] });
+        const result = await mcp.resources['jirateambacklogofboardresource'].handler(new URL('jira://teambacklogofboard/77'), { boardId: '77' });
+        expect(JSON.parse(result.contents[0].text)).toEqual({ boardId: '77', total: 0, shown: 0, issues: [] });
+        expect(jiraInstance['getIssuesForBacklog'].mock.calls[0][0]).toBe('77');
+      });
+    });
+
+    it("turns Jira error bodies into a readable message", async () => {
+      await registerWith({ jira: { teamBoardId: 3413 } });
+      jiraInstance['getIssuesForBacklog'].mockRejectedValue({ errorMessages: ['Board does not support backlog'] });
+      expect(await callTool(mcp, 'jirateambacklog')).toBe('Loading the backlog of board 3413 failed: Board does not support backlog');
     });
   });
 
