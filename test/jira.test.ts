@@ -20,8 +20,10 @@ describe("mcpJira", () => {
   beforeEach(async () => {
     JiraApiMock.mockClear();
     postmanRequestMock.mockReset();
+    // No future sprints unless a test sets some
+    jiraInstance['getAllSprints'] = jest.fn().mockResolvedValue({ values: [] });
     for (const method of ['getCurrentUser', 'getProject', 'findIssue', 'getIssueChangelog', 'getBoard', 'getLastSprintForRapidView',
-      'getSprintIssues', 'listTransitions', 'getComments', 'getIssueWorklogs', 'searchJira', 'getIssuesForBacklog']) {
+      'getSprintIssues', 'listTransitions', 'getComments', 'getIssueWorklogs', 'searchJira', 'getIssuesForBacklog', 'getBoardIssuesForSprint']) {
       jiraInstance[method] = jest.fn().mockResolvedValue({ method });
     }
     ({ config } = createTestConfig({ secrets: { jira: { server } } }));
@@ -113,14 +115,77 @@ describe("mcpJira", () => {
       const result = await callToolJson(mcp, 'jirateambacklog');
       expect(jiraInstance['getIssuesForBacklog']).toHaveBeenCalledWith('3413', 0, 50,
         'issuetype not in subTaskIssueTypes() AND assignee is EMPTY', true, 'summary,issuetype,status,priority,assignee,labels,fixVersions');
+      expect(jiraInstance['getAllSprints']).toHaveBeenCalledWith('3413', 0, 50, 'future');
       expect(result).toEqual({
         boardId: '3413',
         total: 120,
         shown: 2,
+        futureSprints: [],
+        backlogTotal: 120,
         issues: [
-          { key: 'UNI-7', summary: 'Glitter pipeline', type: 'Story', status: 'Offen', priority: '3', assignee: 'Uni Corn', labels: ['DEVOPS'], fixVersions: ['R1'], url: 'https://jira.example.com/jira/browse/UNI-7' },
-          { key: 'UNI-8', summary: 'Unassigned', type: 'Bug', status: 'Offen', priority: '2', assignee: null, labels: [], fixVersions: [], url: 'https://jira.example.com/jira/browse/UNI-8' },
+          { key: 'UNI-7', summary: 'Glitter pipeline', type: 'Story', status: 'Offen', priority: '3', assignee: 'Uni Corn', labels: ['DEVOPS'], fixVersions: ['R1'], sprint: null, url: 'https://jira.example.com/jira/browse/UNI-7' },
+          { key: 'UNI-8', summary: 'Unassigned', type: 'Bug', status: 'Offen', priority: '2', assignee: null, labels: [], fixVersions: [], sprint: null, url: 'https://jira.example.com/jira/browse/UNI-8' },
         ],
+      });
+    });
+
+    describe("future sprints", () => {
+      const issue = (key: string) => ({ key, fields: { summary: key } });
+      const sprints = { values: [{ id: 11, name: 'Sprint A', startDate: '2026-12-02' }, { id: 12, name: 'Sprint B' }] };
+
+      beforeEach(async () => {
+        await registerWith({ jira: { teamBoardId: 3413 } });
+        jiraInstance['getAllSprints'].mockResolvedValue(sprints);
+        jiraInstance['getBoardIssuesForSprint'].mockImplementation(async (board: string, sprintId: string) =>
+          ({ '11': { total: 2, issues: [issue('A-1'), issue('A-2')] }, '12': { total: 1, issues: [issue('B-1')] } })[sprintId]);
+        jiraInstance['getIssuesForBacklog'].mockResolvedValue({ total: 3, issues: [issue('BL-1'), issue('BL-2'), issue('BL-3')] });
+      });
+
+      it("lists the planned sprints first in their order, then the backlog, like Jira's backlog view", async () => {
+        const result = await callToolJson(mcp, 'jirateambacklog');
+        expect(result.issues.map((i: any) => [i.key, i.sprint])).toEqual([
+          ['A-1', 'Sprint A'], ['A-2', 'Sprint A'], ['B-1', 'Sprint B'], ['BL-1', null], ['BL-2', null], ['BL-3', null],
+        ]);
+        expect(result.futureSprints).toEqual([
+          { id: 11, name: 'Sprint A', startDate: '2026-12-02', total: 2 },
+          { id: 12, name: 'Sprint B', startDate: null, total: 1 },
+        ]);
+        expect(result.total).toBe(6);
+        expect(result.backlogTotal).toBe(3);
+      });
+
+      it("applies the same filters to the sprint issues", async () => {
+        await callTool(mcp, 'jirateambacklog', { tags: 'FE', boardId: '7' });
+        const expectedJql = 'issuetype not in subTaskIssueTypes() AND assignee is EMPTY AND labels = "FE"';
+        expect(jiraInstance['getBoardIssuesForSprint']).toHaveBeenCalledWith('7', '11', 0, 50, expectedJql, true, expect.any(String));
+        expect(jiraInstance['getBoardIssuesForSprint']).toHaveBeenCalledWith('7', '12', 0, 50, expectedJql, true, expect.any(String));
+        expect(jiraInstance['getIssuesForBacklog']).toHaveBeenCalledWith('7', 0, 50, expectedJql, true, expect.any(String));
+      });
+
+      it("applies maxResults to the combined list but counts everything", async () => {
+        const result = await callToolJson(mcp, 'jirateambacklog', { maxResults: 4 });
+        expect(result.issues.map((i: any) => i.key)).toEqual(['A-1', 'A-2', 'B-1', 'BL-1']);
+        expect(result.shown).toBe(4);
+        expect(result.total).toBe(6);
+      });
+
+      it("lists only the backlog itself with includeFutureSprints: false", async () => {
+        const result = await callToolJson(mcp, 'jirateambacklog', { includeFutureSprints: false });
+        expect(jiraInstance['getAllSprints']).not.toHaveBeenCalled();
+        expect(jiraInstance['getBoardIssuesForSprint']).not.toHaveBeenCalled();
+        expect(result.issues.map((i: any) => i.key)).toEqual(['BL-1', 'BL-2', 'BL-3']);
+        expect(result.futureSprints).toBeUndefined();
+        expect(result.total).toBe(3);
+      });
+
+      it("includes the future sprints in the resources too", async () => {
+        const result = await mcp.resources['jirateambacklogresource'].handler(new URL('jira://teambacklog'), {});
+        expect(JSON.parse(result.contents[0].text).issues).toHaveLength(6);
+      });
+
+      it("names the sprint when loading it fails", async () => {
+        jiraInstance['getBoardIssuesForSprint'].mockRejectedValue({ errorMessages: ['Sprint gone'] });
+        expect(await callTool(mcp, 'jirateambacklog')).toBe('Loading sprint "Sprint A" of board 3413 failed: Sprint gone');
       });
     });
 
@@ -193,7 +258,7 @@ describe("mcpJira", () => {
       it("loads the backlog of the board from the template URI", async () => {
         jiraInstance['getIssuesForBacklog'].mockResolvedValue({ total: 0, issues: [] });
         const result = await mcp.resources['jirateambacklogofboardresource'].handler(new URL('jira://teambacklogofboard/77'), { boardId: '77' });
-        expect(JSON.parse(result.contents[0].text)).toEqual({ boardId: '77', total: 0, shown: 0, issues: [] });
+        expect(JSON.parse(result.contents[0].text)).toEqual({ boardId: '77', total: 0, shown: 0, futureSprints: [], backlogTotal: 0, issues: [] });
         expect(jiraInstance['getIssuesForBacklog'].mock.calls[0][0]).toBe('77');
       });
     });

@@ -57,7 +57,7 @@ export const mcpJira = {
         registerMCPTool(config, mcp, callbacks, pluginName, item);
       });
 
-      // Team backlog of an agile board (what Jira shows under "Backlog", in rank order), compact per issue.
+      // Team backlog of an agile board like Jira's backlog view (future sprints + backlog, in rank order), compact per issue.
       // Default board: config.json or secrets.json jira.teamBoardId
       const defaultBoardId = config.jira?.teamBoardId ?? config.secrets?.jira?.teamBoardId;
       const backlogFields = 'summary,issuetype,status,priority,assignee,labels,fixVersions';
@@ -81,33 +81,64 @@ export const mcpJira = {
           ...tags.map((tag) => `labels = ${quote(tag)}`),
           args.jql ? `(${args.jql})` : null,
         ].filter(Boolean).join(' AND ') || undefined;
-        let result;
-        try {
-          result = await jira.getIssuesForBacklog(String(boardId), 0, maxResults, jql, true, backlogFields);
-        } catch (e: any) {
-          // jira-client rejects with the response body on HTTP errors
-          throw new Error(e?.message ?? `Loading the backlog of board ${boardId} failed: ${(e?.errorMessages ?? []).join(', ') || JSON.stringify(e)}`);
-        }
+        // Like Jira's backlog view: planned (future) sprints first, then the backlog itself. On by default.
+        const includeFutureSprints = args.includeFutureSprints === undefined || flag(args.includeFutureSprints);
+        const board = String(boardId);
+
+        // jira-client rejects with the response body on HTTP errors
+        const load = async (what: string, request: () => Promise<any>) => {
+          try {
+            return await request();
+          } catch (e: any) {
+            throw new Error(e?.message ?? `Loading ${what} of board ${board} failed: ${(e?.errorMessages ?? []).join(', ') || JSON.stringify(e)}`);
+          }
+        };
+
+        const futureSprints = includeFutureSprints
+          ? ((await load('the future sprints', () => jira.getAllSprints(board, 0, 50, 'future')))?.values ?? [])
+          : [];
+        // All requests in parallel; maxResults applies to the combined list below
+        const [backlog, ...sprintResults] = await Promise.all([
+          load('the backlog', () => jira.getIssuesForBacklog(board, 0, maxResults, jql, true, backlogFields)),
+          ...futureSprints.map((sprint) => load(`sprint "${sprint.name}"`,
+            () => jira.getBoardIssuesForSprint(board, String(sprint.id), 0, maxResults, jql, true, backlogFields))),
+        ]);
+
         const browse = `${jiraServer.protocol}://${jiraServer.host}/browse/`;
+        const compact = (sprintName: string | null) => (issue) => ({
+          key: issue.key,
+          summary: issue.fields?.summary,
+          type: issue.fields?.issuetype?.name,
+          status: issue.fields?.status?.name,
+          priority: issue.fields?.priority?.name,
+          assignee: issue.fields?.assignee?.displayName ?? null,
+          labels: issue.fields?.labels ?? [],
+          fixVersions: (issue.fields?.fixVersions ?? []).map((v) => v.name),
+          sprint: sprintName,
+          url: browse + issue.key,
+        });
+        const allIssues = [
+          ...futureSprints.flatMap((sprint, i) => (sprintResults[i]?.issues ?? []).map(compact(sprint.name))),
+          ...(backlog?.issues ?? []).map(compact(null)),
+        ];
+        const issues = allIssues.slice(0, maxResults);
+
         return {
-          boardId: String(boardId),
-          total: result.total,
-          shown: result.issues?.length ?? 0,
-          issues: (result.issues ?? []).map((issue) => ({
-            key: issue.key,
-            summary: issue.fields?.summary,
-            type: issue.fields?.issuetype?.name,
-            status: issue.fields?.status?.name,
-            priority: issue.fields?.priority?.name,
-            assignee: issue.fields?.assignee?.displayName ?? null,
-            labels: issue.fields?.labels ?? [],
-            fixVersions: (issue.fields?.fixVersions ?? []).map((v) => v.name),
-            url: browse + issue.key,
-          })),
+          boardId: board,
+          total: (backlog?.total ?? 0) + sprintResults.reduce((sum, r) => sum + (r?.total ?? 0), 0),
+          shown: issues.length,
+          ...(includeFutureSprints ? {
+            futureSprints: futureSprints.map((sprint, i) => ({
+              id: sprint.id, name: sprint.name, startDate: sprint.startDate ?? null, total: sprintResults[i]?.total ?? 0,
+            })),
+          } : {}),
+          backlogTotal: backlog?.total ?? 0,
+          issues,
         };
       };
       {
-        const backlogDescription = 'Returns the team backlog of a Jira board (issues not in an active or future sprint, in rank order) as a compact list.'
+        const backlogDescription = 'Returns the team backlog of a Jira board like Jira\'s backlog view as a compact list:'
+          + ' issues of the planned (future) sprints first, then the backlog itself, each in rank order. Every issue names its sprint (null = backlog).'
           + ' By default only unassigned issues without sub-tasks.';
         registerMCPTool(config, mcp, callbacks, pluginName, {
           name: 'TeamBacklog',
@@ -119,6 +150,7 @@ export const mcpJira = {
             jql: z.string().describe('Additional JQL filter, e.g. "priority = 2"').optional(),
             maxResults: z.number().int().min(1).max(200).describe('Max number of issues, default 50').optional(),
             includeSubtasks: z.boolean().describe('Also list sub-tasks (e.g. approvals), default false').optional(),
+            includeFutureSprints: z.boolean().describe('Also list issues already planned into future sprints, default true; false = only the backlog itself').optional(),
           },
         });
 
