@@ -1,8 +1,10 @@
-# Installation
+# Installation 🦄
 
 [← README](../README.md)
 
-## Prerequisites
+Oh, how wonderful, my blue friend, you want your very own UnicornMCP! Let's get your stable ready. It only takes a few hoof-steps. ✨
+
+## What you need before we trot off
 
 | Requirement | Why |
 | --- | --- |
@@ -12,52 +14,52 @@
 | *optional:* Claude Code CLI (`claude`) | Needed for `npm run mcp:add` |
 | *optional:* Firefox, Chrome or Edge + matching WebDriver | Only for the [Selenium module](modules/selenium.md) |
 
-## Steps
+## Hoof-step by hoof-step
 
-1. **Clone with submodules**
+1. **Clone with submodules** (the skills live in a little side meadow)
 
    ```bash
    git clone --recurse-submodules <repo-url> unicornMCP
    ```
 
-   If you already cloned without submodules:
+   Did you already clone without them? No worries, it happens to the best unicorns:
 
    ```bash
    git submodule update --init --recursive
    ```
 
-   `npm run pull` does both in one go: it updates the submodules and pulls with `--recurse-submodules`.
+   `npm run pull` does both at once: it updates the submodules and pulls with `--recurse-submodules`.
 
-2. **Install dependencies**
+2. **Install the dependencies**
 
    ```bash
    npm install
    ```
 
-3. **Create your configuration** (both files are optional and git-ignored)
+3. **Create your configuration** (both files are optional and git-ignored, so your secrets stay as safe as Sparkle's favourite flower 🌸)
 
    ```bash
    cp example.config.json config.json
    cp example.secrets.json secrets.json
    ```
 
-   Remove the sections you don't need from `secrets.json`. A module whose credentials are missing just doesn't register; the rest of the server keeps working. Details: [configuration.md](configuration.md).
+   Remove the sections you don't need from `secrets.json`. A module without its credentials simply stays in its stable; all the others keep frolicking happily. Details: [configuration.md](configuration.md).
 
-4. **Try it**
+4. **Take your first gallop**
 
    ```bash
    npm run server
    ```
 
-   The log should end with `Rainbow Road activated! MCP server is trotting at http://localhost:3000/mcp`. Each module reports either `Registered magical module: …` or a reason why it was skipped.
+   The log should end with `Rainbow Road activated! MCP server is trotting at http://localhost:3000/mcp`. Every module says either `Registered magical module: …` or tells you why it stayed home.
 
-5. **Connect a client**, see [running.md](running.md#connecting-clients).
+5. **Invite a friend:** connect a client, see [running.md](running.md#connecting-clients).
 
-## Updating
+## Keeping your stable fresh
 
 ```bash
 npm run pull       # pull incl. submodules
 npm install        # if package.json changed
 ```
 
-To push changes in the repo and its submodules: `npm run push`.
+To push changes in the repo and all its submodules: `npm run push`. 🌈

@@ -1,26 +1,28 @@
-# Configuration
+# Configuration ✨
 
 [← README](../README.md)
 
-The server reads two JSON files, both optional and both git-ignored:
+Every unicorn needs a little care plan, my blue friend! Ours lives in two JSON files. Both are optional, and both stay out of git:
 
 | File | Content | Sample |
 | --- | --- | --- |
 | `config.json` | Non-secret settings: ports, prefixes, feeds, module options | [example.config.json](../example.config.json) |
 | `secrets.json` | Credentials, proxy and extra modules | [example.secrets.json](../example.secrets.json) |
 
-Both are looked up in the current working directory unless set with `-c` / `-s` (see [running.md](running.md#command-line-flags)).
+The server looks for both in the current working directory, unless you point somewhere else with `-c` / `-s` (see [running.md](running.md#magic-words-command-line-flags)).
 
-## How the files are merged
+## How the files are braided together 🎀
 
-1. Built-in defaults (`mcpTools.defaultConfig` in [mods/tools.ts](../mods/tools.ts)) are **shallowly** merged with `config.json`. A top-level key in `config.json` replaces the default completely. Example: if you set `mods` or `env` there, you replace the whole default list or object.
-2. `secrets.json` is loaded into `config.secrets`. Modules read their credentials from there.
-3. `mods` from `secrets.json` are merged into the module list by `className`: new entries are appended, existing ones are updated. Afterwards all entries with `"disabled": true` are removed. This is the recommended way to add or disable modules.
-4. Every key of `env` is copied to `process.env` on start.
+Like braiding a mane, but with JSON:
+
+1. The built-in defaults (`mcpTools.defaultConfig` in [mods/tools.ts](../mods/tools.ts)) are **shallowly** merged with `config.json`. A top-level key in `config.json` replaces the default completely. So careful: if you put `mods` or `env` there, you replace the whole default list or object!
+2. `secrets.json` is loaded into `config.secrets`. That's where modules find their credentials.
+3. `mods` from `secrets.json` are merged into the module list by `className`: new ones are added, existing ones are updated. Afterwards every entry with `"disabled": true` goes for a nap and is removed. This is the gentlest way to add or disable modules.
+4. Every key of `env` is copied into `process.env` on start.
 
 ## `config.json` reference
 
-### Server
+### The server itself
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -30,7 +32,7 @@ Both are looked up in the current working directory unless set with `-c` / `-s` 
 | `path` | `/mcp` | HTTP path of the MCP endpoint |
 | `transportOptions` | DNS rebinding protection off, `localhost` allowed | Passed to `StreamableHTTPServerTransport` |
 | `logfile` | `<cwd>/mcp.log` | Log file, cleared on every start |
-| `logprefixes` | unicorn emojis | Random prefixes for stderr log lines |
+| `logprefixes` | unicorn emojis | Random prefixes for stderr log lines (please keep them sparkly 🦄) |
 | `enableJsonOutput` | `false` | Unicorn tools return `json` content instead of text |
 | `env` | `{ "NODE_TLS_REJECT_UNAUTHORIZED": "0" }` | Environment variables to set on start |
 | `mods` | all default modules | Module list, see below. Prefer `secrets.json` for changes. |
@@ -49,7 +51,9 @@ Both are looked up in the current working directory unless set with `-c` / `-s` 
 | `chat.*` | [Chat](modules/chat.md#configuration) | Storage dir, wait/poll intervals, web path |
 | `<module>.useProxy` | any | Force proxy on/off for a module, see [proxy.md](proxy.md) |
 
-## `secrets.json` reference
+## `secrets.json` reference 🤫
+
+The treasure chest! Keep it closed and never share it, not even with Sparkle.
 
 ```jsonc
 {
@@ -82,11 +86,11 @@ Both are looked up in the current working directory unless set with `-c` / `-s` 
 }
 ```
 
-Which keys each module reads exactly is listed on its page in [docs/modules](modules/README.md).
+Which keys each module reads exactly is written on its own page in [docs/modules](modules/README.md).
 
-## Module list
+## The module list (who lives in which stable)
 
-A module entry has the form:
+A module entry looks like this:
 
 ```json
 { "file": "mods/jira.ts", "className": "mcpJira", "disabled": false }
@@ -94,9 +98,9 @@ A module entry has the form:
 
 - `file` is relative to the working directory.
 - `className` is the name of the exported object with a `register` function.
-- Enabled by default: examples, server, unicorn, location, weather, bitbucket, confluence, jira, gitlab, google, rss, selenium, mattpocock, chat.
-- Not enabled by default: **leitstellenspiel**. Add it via `secrets.json` as shown above.
+- Awake by default: examples, server, unicorn, location, weather, bitbucket, confluence, jira, gitlab, google, rss, selenium, mattpocock, chat.
+- Sleeping by default: **leitstellenspiel**. Wake it up via `secrets.json` as shown above.
 
-Modules without credentials (Jira, Confluence, GitLab, Bitbucket, Weather) refuse to register and log an error. The server keeps running. To silence that, disable them with `"disabled": true`.
+Modules without credentials (Jira, Confluence, GitLab, Bitbucket, Weather) politely refuse to register and write an error into the log. The server keeps trotting along. If the message bothers you, give the module a nap with `"disabled": true`.
 
-How to write your own module: [architecture.md](architecture.md#writing-a-module).
+Want to build a brand-new stable? Read [architecture.md](architecture.md#writing-a-module). 🌸

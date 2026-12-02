@@ -1,12 +1,12 @@
-# Leitstellenspiel module
+# Leitstellenspiel module 🚒
 
 [← Modules](README.md) · Source: [mods/leitstellenspiel.ts](../../mods/leitstellenspiel.ts) · Tests: [test/leitstellenspiel.test.ts](../../test/leitstellenspiel.test.ts)
 
-Helpers for the browser game [leitstellenspiel.de](https://www.leitstellenspiel.de): load a mission description and turn it into a compact scene entry with the required vehicles.
+Dispatching is in our blood, my blue friend! We send unicorns to rainbow roads, and in the browser game [leitstellenspiel.de](https://www.leitstellenspiel.de) you send fire engines, ambulances and police cars. This stable loads a mission description and turns it into a compact scene entry with all the vehicles it needs.
 
 ## Enabling
 
-The module is **off by default**. Enable it in `secrets.json`:
+This stable is **asleep by default**. Wake it up in `secrets.json`:
 
 ```json
 "mods": [{ "file": "mods/leitstellenspiel.ts", "className": "mcpLeitstellenspiel" }]
@@ -20,7 +20,7 @@ The module is **off by default**. Enable it in `secrets.json`:
 
 Also available as resource `leitstellenspiel://mission/{missionId}`.
 
-Pages are cached in `tmp/missions/<missionId>.html`. Error responses are not cached. Delete the file to fetch a mission again.
+Pages are kept in `tmp/missions/<missionId>.html`. Error answers are not kept. Delete the file to fetch a mission again.
 
 ## Prompt
 

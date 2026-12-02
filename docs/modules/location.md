@@ -1,6 +1,8 @@
-# Location module
+# Location module 🗺️
 
 [← Modules](README.md) · Source: [mods/location.ts](../../mods/location.ts) · Tests: [test/location.test.ts](../../test/location.test.ts)
+
+Where in the wide world is our meadow? Let's find out!
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
@@ -8,4 +10,4 @@
 
 Also available as resource `location://geolocation`.
 
-No configuration needed. Behind a proxy this is the location of the proxy's exit IP. Errors are returned as text instead of failing the call.
+Nothing to configure. Behind a proxy you get the location of the proxy's exit door, not your own desk. Errors come back as text instead of failing the call.

@@ -1,8 +1,8 @@
-# Weather module
+# Weather module 🌦️
 
 [← Modules](README.md) · Source: [mods/weather.ts](../../mods/weather.ts) · Tests: [test/weather.test.ts](../../test/weather.test.ts)
 
-Current weather from [OpenWeatherMap](https://openweathermap.org/api) (API 2.5 `weather` endpoint).
+Rainbow showers or glitter storms today? This stable asks [OpenWeatherMap](https://openweathermap.org/api) (API 2.5 `weather` endpoint) for the current weather.
 
 ## Configuration
 
@@ -21,4 +21,4 @@ Current weather from [OpenWeatherMap](https://openweathermap.org/api) (API 2.5 `
 
 Resources: `weather://city/{city}`, `weather://coordinates/{lat}/{lon}`.
 
-Values come in OpenWeatherMap's default units (temperature in Kelvin). Combine with the [Location module](location.md) to get the weather at the server's location.
+Values come in OpenWeatherMap's default units, so temperatures are in Kelvin (brrr, sounds chilly, but it's just a number!). Pair it with the [Location module](location.md) to get the weather right where the server is standing.

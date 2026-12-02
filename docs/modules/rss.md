@@ -1,12 +1,12 @@
-# RSS module
+# RSS module 📰
 
 [← Modules](README.md) · Source: [mods/rss.ts](../../mods/rss.ts) · Tests: [test/rss.test.ts](../../test/rss.test.ts)
 
-Lists configured feeds and parses any RSS/Atom feed with [rss-parser](https://www.npmjs.com/package/rss-parser).
+The morning newspaper of Rainbow City! This stable lists your configured feeds and reads any RSS/Atom feed with [rss-parser](https://www.npmjs.com/package/rss-parser).
 
 ## Configuration
 
-`config.json` (or `secrets.json`, which takes precedence):
+`config.json` (or `secrets.json`, which wins if both have it):
 
 ```json
 "rss": {
@@ -16,7 +16,7 @@ Lists configured feeds and parses any RSS/Atom feed with [rss-parser](https://ww
 }
 ```
 
-A good source for German feeds: <https://www.rss-verzeichnis.de/>.
+A lovely source of German feeds: <https://www.rss-verzeichnis.de/>.
 
 ## Tools
 

@@ -1,8 +1,8 @@
-# Bitbucket module
+# Bitbucket module 🪣
 
 [← Modules](README.md) · Source: [mods/bitbucket.ts](../../mods/bitbucket.ts) · Tests: [test/bitbucket.test.ts](../../test/bitbucket.test.ts)
 
-Read access to Bitbucket via the [bitbucket](https://www.npmjs.com/package/bitbucket) client.
+A little bucket full of repositories! This stable reads Bitbucket through the [bitbucket](https://www.npmjs.com/package/bitbucket) client.
 
 ## Configuration
 
@@ -17,7 +17,7 @@ Read access to Bitbucket via the [bitbucket](https://www.npmjs.com/package/bitbu
 }
 ```
 
-`server` is passed to the client. The request timeout defaults to 20 and can be changed with `server.request.timeout`.
+`server` is handed to the client. The request timeout defaults to 20 and can be changed with `server.request.timeout`.
 
 `config.json` (optional):
 
@@ -34,7 +34,7 @@ Read access to Bitbucket via the [bitbucket](https://www.npmjs.com/package/bitbu
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
-| `bitbucketworkspaces` | – | Workspaces (only without fixed workspace) |
+| `bitbucketworkspaces` | – | Workspaces (only without a fixed workspace) |
 | `bitbucketproject` | `workspace?`, `project_key` | Project |
 | `bitbucketbranches` | `workspace?`, `repo_slug` | Branches of a repository |
 

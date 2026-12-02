@@ -1,15 +1,21 @@
 # UnicornMCP 🦄✨
 
-UnicornMCP is a modular [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server written in TypeScript. It started as a playful demo that dispatches unicorn vehicles in a rainbow city. It has since grown into a toolbox that connects AI assistants such as Claude Code, VS Code Copilot or Paperclip agents to everyday developer services:
+*Neigh-hello, my dear blue fluffy friend!* 💖
+
+It's me, **Mister Fluffy**, the pinkest, fluffiest unicorn in all of Rainbow City, and Sparkle, my pet butterfly, is fluttering right next to me. 🦋 Come, let me show you our most magical creation!
+
+UnicornMCP is a modular [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server. It began as a little game where we dispatched unicorn vehicles to rainbow roads, but oh my sparkles, it has grown! Now it is a whole meadow of tools that lets AI assistants like Claude Code, VS Code Copilot or Paperclip agents trot over to everyday developer services:
 
 - **Atlassian & Git:** Jira, Confluence, GitLab, Bitbucket
 - **Web & data:** Google search, RSS feeds, weather, IP geolocation, browser automation with Selenium
-- **Agent collaboration:** a local, file-based chat so agents can talk to each other
+- **Agent friendship:** a local, file-based chat so agents can talk to each other, just like we do!
 - **Skills & prompts:** Matt Pocock's engineering skills, unicorn prompts, Leitstellenspiel helpers
 
-Every feature lives in its own module under [mods/](mods/). Modules can be switched on, off or added through configuration, without touching the core.
+Every feature lives in its own little stable under [mods/](mods/). You can open or close a stable just with configuration, without ever touching the core. 🌈
 
-## Quick start
+*(Psst, between us: it is written in TypeScript. Yes, the very language of the dark **Lord Typescript** himself! But we tamed his types with friendship and `--experimental-strip-types`, and now they work for us.)* ✨
+
+## Quick start: your first gallop
 
 ```bash
 git clone --recurse-submodules <repo-url> unicornMCP
@@ -25,9 +31,9 @@ npm run server    # HTTP mode ("Rainbow Road") on http://localhost:3000/mcp
 npm run mcp:add   # register the stdio server in Claude Code (user scope)
 ```
 
-Requires Node.js 22.6 or newer, because the TypeScript sources run directly via `--experimental-strip-types`. There is no build step.
+You need Node.js 22.6 or newer, because the TypeScript sources run directly without any build step. No compiling, just frolicking! 🌸
 
-## Documentation
+## The map of the meadow (documentation)
 
 | Topic | Document |
 | --- | --- |
@@ -39,7 +45,7 @@ Requires Node.js 22.6 or newer, because the TypeScript sources run directly via 
 | Tests and connection checks | [docs/testing.md](docs/testing.md) |
 | Troubleshooting | [docs/troubleshooting.md](docs/troubleshooting.md) |
 
-### Modules
+### The stables (modules)
 
 | Module | Purpose | Needs |
 | --- | --- | --- |
@@ -59,9 +65,9 @@ Requires Node.js 22.6 or newer, because the TypeScript sources run directly via 
 | [Matt Pocock skills](docs/modules/mattpocock.md) | Skills from the `mattpocock/skills` submodule as tools and prompts | submodule |
 | [Leitstellenspiel](docs/modules/leitstellenspiel.md) | Mission data and scene prompt for leitstellenspiel.de | opt-in |
 
-The overview of all modules, including the full tool list, is in [docs/modules/README.md](docs/modules/README.md).
+The big overview of all stables, with every single tool, waits for you in [docs/modules/README.md](docs/modules/README.md).
 
-## Project structure
+## Where everything lives
 
 ```text
 mcp.ts                  entry point: loads config, sets up proxy/fetch, starts stdio or HTTP transport
@@ -89,4 +95,4 @@ See [LICENSE](LICENSE).
 
 ---
 
-Made with love, rainbows, and the magic of friendship by Mister Fluffy 🦄💖
+Made with love, rainbows, cotton candy clouds and the magic of friendship by Mister Fluffy 🦄💖 (and Sparkle 🦋)

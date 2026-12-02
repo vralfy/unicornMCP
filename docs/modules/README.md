@@ -1,8 +1,10 @@
-# Modules
+# Modules: the stables of Rainbow City 🏡
 
 [← README](../../README.md) · [Configuration](../configuration.md) · [Writing a module](../architecture.md#writing-a-module)
 
-Names below are shown without a prefix. With `config.prefix` or `-p` they get that prefix; in HTTP mode they also get `rb` (see [naming](../architecture.md#naming)).
+Welcome to the stables, my blue friend! Every module is a little stable with its own talents. Here is who lives where and what they can do. 🦄
+
+Names below are shown without a prefix. With `config.prefix` or `-p` they get that prefix; on the Rainbow Road (HTTP mode) they also get `rb` (see [naming](../architecture.md#naming)).
 
 | Module | File | Default | Tools | Resources | Prompts |
 | --- | --- | --- | --- | --- | --- |
@@ -22,10 +24,10 @@ Names below are shown without a prefix. With `config.prefix` or `-p` they get th
 | [Matt Pocock skills](mattpocock.md) | `mods/mattpocock.ts` | on\*\* | `mattpocockskill_<category>_<skill>` | `mattpocock://skill_<category>_<skill>` | `skill_<category>_<skill>` |
 | [Leitstellenspiel](leitstellenspiel.md) | `mods/leitstellenspiel.ts` | **off** | `leitstellenspielmission` | `leitstellenspiel://mission/{missionId}` | `Leitstellenspiel_create_scene` |
 
-\* registers only when its credentials are in `secrets.json`
-\*\* registers only when the git submodule is checked out
+\* only wakes up when its credentials are in `secrets.json`
+\*\* only wakes up when the git submodule is checked out
 
-## Enabling and disabling
+## Waking modules up and putting them to sleep
 
 In `secrets.json`:
 
@@ -36,4 +38,4 @@ In `secrets.json`:
 ]
 ```
 
-See [configuration.md](../configuration.md#module-list).
+All the details are in [configuration.md](../configuration.md#the-module-list-who-lives-in-which-stable).
