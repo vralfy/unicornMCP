@@ -31,3 +31,5 @@ Pages are cached in `tmp/missions/<missionId>.html`. Error responses are not cac
 ```
 
 The prompt contains the mapping of German vehicle names to short keys (e.g. Löschfahrzeug → `LF`, Drehleiter → `DLK`, Funkstreifenwagen → `POL`), skips vehicles with a probability below 50 %, and adds one RTW per expected patient.
+
+In VS Code Copilot sessions, MCP prompts are not exposed as slash commands. Start a new chat in this workspace and use `/leitstellenspiel-create-scene 42` instead. The [workspace skill](../../.github/skills/leitstellenspiel-create-scene/SKILL.md) follows the same instructions and requires the mission tool above.
