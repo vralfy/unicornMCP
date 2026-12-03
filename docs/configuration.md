@@ -80,6 +80,9 @@ The treasure chest! Keep it closed and never share it, not even with Sparkle.
 
   "gitlab": { "server": { "host": "https://gitlab.company.com", "token": "<personal access token>" } },
 
+  "sonarqube": { "server": { "host": "https://sonarqube.company.com", "token": "<user token>" } },
+    // or: "username": "user", "password": "…"
+
   "bitbucket": { "server": { "baseUrl": "https://git.company.com", "auth": { "username": "user", "password": "…" } } },
 
   "rss": { "feeds": [] }           // optional, replaces config.json rss
@@ -98,9 +101,9 @@ A module entry looks like this:
 
 - `file` is relative to the working directory.
 - `className` is the name of the exported object with a `register` function.
-- Awake by default: examples, server, unicorn, location, weather, bitbucket, confluence, jira, gitlab, google, rss, selenium, mattpocock, chat.
+- Awake by default: examples, server, unicorn, location, weather, bitbucket, confluence, jira, gitlab, sonarqube, google, rss, selenium, mattpocock, chat.
 - Sleeping by default: **leitstellenspiel**. Wake it up via `secrets.json` as shown above.
 
-Modules without credentials (Jira, Confluence, GitLab, Bitbucket, Weather) politely refuse to register and write an error into the log. The server keeps trotting along. If the message bothers you, give the module a nap with `"disabled": true`.
+Modules without credentials (Jira, Confluence, GitLab, SonarQube, Bitbucket, Weather) politely refuse to register and write an error into the log. The server keeps trotting along. If the message bothers you, give the module a nap with `"disabled": true`.
 
 Want to build a brand-new stable? Read [architecture.md](architecture.md#writing-a-module). 🌸

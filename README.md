@@ -6,7 +6,7 @@ It's me, **Mister Fluffy**, the pinkest, fluffiest unicorn in all of Rainbow Cit
 
 UnicornMCP is a modular [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server. It began as a little game where we dispatched unicorn vehicles to rainbow roads, but oh my sparkles, it has grown! Now it is a whole meadow of tools that lets AI assistants like Claude Code, VS Code Copilot or Paperclip agents trot over to everyday developer services:
 
-- **Atlassian & Git:** Jira, Confluence, GitLab, Bitbucket
+- **Atlassian & Git:** Jira, Confluence, GitLab, Bitbucket, SonarQube
 - **Web & data:** Google search, RSS feeds, weather, IP geolocation, browser automation with Selenium
 - **Agent friendship:** a local, file-based chat so agents can talk to each other, just like we do!
 - **Skills & prompts:** Matt Pocock's engineering skills, unicorn prompts, Leitstellenspiel helpers
@@ -56,6 +56,7 @@ You need Node.js 22.6 or newer, because the TypeScript sources run directly with
 | [Jira](docs/modules/jira.md) | Tickets, boards, sprints, team backlog, JQL search | `secrets.jira` |
 | [Confluence](docs/modules/confluence.md) | Spaces, pages, search (CQL), comments, attachments | `secrets.confluence` |
 | [GitLab](docs/modules/gitlab.md) | Projects, merge requests, pipelines, job logs, files | `secrets.gitlab` |
+| [SonarQube](docs/modules/sonarqube.md) | Quality gates, metrics, issues, security hotspots, rules | `secrets.sonarqube` |
 | [Bitbucket](docs/modules/bitbucket.md) | Projects, workspaces, branches | `secrets.bitbucket` |
 | [Google](docs/modules/google.md) | Raw Google search results | – |
 | [RSS](docs/modules/rss.md) | Configured feed list and feed reader | `rss.feeds` |

@@ -19,6 +19,9 @@ export type Target = {
   path?: string;
   // Auth variants to try; without auths a plain request has to return 2xx
   auths?: Auth[];
+  // Optional body check for authenticated probes, for APIs that answer 2xx even with bad credentials.
+  // Returns a problem description, or null when the body is fine.
+  check?: (body: string) => string | null;
 };
 type Outcome = { label: string; ok: boolean; detail: string; route?: string; target?: string };
 
@@ -124,8 +127,10 @@ export const defineConnectionSuite = (opts: {
         const redirectNote = res.redirectedTo ? ` [redirects to ${res.redirectedTo}${probe.target.auths?.length ? ' - update the base URL' : ''}]` : '';
         if (probe.anyStatus) return { ...base, ok: true, detail: `HTTP ${res.status}${redirectNote}` };
         // For APIs a redirect means the configured base URL is outdated, so it does not count as working
-        const ok = res.status >= 200 && res.status < 300 && !(res.redirectedTo && probe.target.auths?.length);
-        const body = ok ? '' : ' ' + res.text.slice(0, 120).replace(/\s+/g, ' ');
+        const statusOk = res.status >= 200 && res.status < 300 && !(res.redirectedTo && probe.target.auths?.length);
+        const problem = statusOk && probe.auth && probe.target.check ? probe.target.check(res.text) : null;
+        const ok = statusOk && !problem;
+        const body = ok ? '' : ' ' + (problem ?? res.text.slice(0, 120).replace(/\s+/g, ' '));
         return { ...base, ok, detail: `HTTP ${res.status}${body}${redirectNote}` };
       } catch (e: any) {
         return { ...base, ok: false, detail: describeError(e) };
