@@ -1,6 +1,5 @@
 import z from "zod";
 import fs from "fs";
-import { fetch } from "undici";
 import { registerMCPResource, registerMCPTool } from "./abstract.ts";
 
 export const mcpLeitstellenspiel = {
@@ -55,6 +54,10 @@ export const mcpLeitstellenspiel = {
 
       const callbacks = {}
       callbacks['Mission'] = async (args) => {
+        // The mission id becomes part of a file name, so only allow plain ids (no path separators)
+        if (!/^[\w-]+$/.test(String(args.missionId ?? ''))) {
+          throw new Error(`Invalid mission id: ${args.missionId}`);
+        }
         if (!fs.existsSync(config.pwd + '/tmp/missions')) {
           fs.mkdirSync(config.pwd + '/tmp/missions', { recursive: true });
         }
@@ -63,8 +66,11 @@ export const mcpLeitstellenspiel = {
 
         if (!fs.existsSync(file)) {
           config.log("Creating mission file", file, 'from', url);
-          const response = await fetch(url);
-          const ok = response.ok;
+          const response = await config.proxy.fetchFor('leitstellenspiel')(url);
+          // Do not cache error pages
+          if (!response.ok) {
+            throw new Error(`Loading mission ${args.missionId} failed: HTTP ${response.status}`);
+          }
           const html = await response.text();
           fs.writeFileSync(file, html, { encoding: 'utf8', flag: 'w+' });
         }

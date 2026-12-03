@@ -2,10 +2,22 @@
 import z from "zod";
 import { registerMCPResource, registerMCPTool } from "./abstract.ts";
 import { Builder, Browser, By, Key } from 'selenium-webdriver'
+import * as chrome from 'selenium-webdriver/chrome.js';
+import * as edge from 'selenium-webdriver/edge.js';
+import * as firefox from 'selenium-webdriver/firefox.js';
 
 // https://www.npmjs.com/package/selenium-webdriver
 // Downloading chromedriver if needed: https://googlechromelabs.github.io/chrome-for-testing/#stable
 // Downloading geckodriver (firefox) if needed: https://github.com/mozilla/geckodriver/releases/
+// Downloading msedgedriver if needed: https://developer.microsoft.com/microsoft-edge/tools/webdriver/
+// Without driverPath, Selenium Manager looks for the driver on the PATH and downloads it if missing.
+
+// Supported browsers: config name -> Selenium browser name + how to pass an explicit driver path 🦄
+export const seleniumBrowsers = {
+  firefox: { browser: Browser.FIREFOX, setService: (builder, driverPath) => builder.setFirefoxService(new firefox.ServiceBuilder(driverPath)) },
+  chrome: { browser: Browser.CHROME, setService: (builder, driverPath) => builder.setChromeService(new chrome.ServiceBuilder(driverPath)) },
+  edge: { browser: Browser.EDGE, setService: (builder, driverPath) => builder.setEdgeService(new edge.ServiceBuilder(driverPath)) },
+};
 
 export const mcpSelenium = {
   sessions: {},
@@ -13,10 +25,25 @@ export const mcpSelenium = {
     config.selenium = config.selenium || {};
     config.selenium.timeout = config.selenium.timeout || 500;  // Reduced from 2000ms
     config.selenium.wait = config.selenium.wait || 250;        // Reduced from 1000ms
+    config.selenium.browser = String(config.selenium.browser || 'firefox').toLowerCase();
 
     try {
       const pluginName = 'Selenium';
       const callbacks = {};
+      const browserNames = Object.keys(seleniumBrowsers);
+
+      if (!seleniumBrowsers[config.selenium.browser]) {
+        reject(new Error(`Unsupported selenium.browser "${config.selenium.browser}", use one of: ${browserNames.join(', ')}`));
+        return;
+      }
+
+      // driverPath is either one path for the default browser or a map per browser, e.g. { "chrome": "C:/tools/chromedriver.exe" }
+      const driverPathFor = (browserName: string): string | undefined => {
+        const driverPath = config.selenium.driverPath;
+        if (!driverPath) return undefined;
+        if (typeof driverPath === 'string') return browserName === config.selenium.browser ? driverPath : undefined;
+        return driverPath[browserName] || undefined;
+      };
 
       callbacks['sessions'] = async (args) => {
         return mcpSelenium.sessions;
@@ -24,19 +51,22 @@ export const mcpSelenium = {
 
       callbacks['start'] = async (args) => {
         const sessionId = Math.floor(Math.random() * 1000) + '-' + (new Date()).getTime().toString();
-        const session: { [index:string]: any } = { sessionId, args };
+        const browserName = String(args?.browser || config.selenium.browser).toLowerCase();
+        const browser = seleniumBrowsers[browserName];
+        if (!browser) {
+          return `Unsupported browser "${browserName}", use one of: ${browserNames.join(', ')}`;
+        }
+        const session: { [index:string]: any } = { sessionId, browser: browserName, args };
 
         try {
-          config.info('Starting new Selenium session...', sessionId);
-          const webdriver = await new Builder()
-            .forBrowser(Browser.FIREFOX)
-            // .setChromeOptions({
-
-            // })
-            // .setFirefoxOptions({
-
-            // })
-            .build();
+          config.info('Starting new Selenium session...', sessionId, browserName);
+          const builder = new Builder().forBrowser(browser.browser);
+          const driverPath = driverPathFor(browserName);
+          if (driverPath) {
+            config.info('Using Selenium driver:', driverPath);
+            browser.setService(builder, driverPath);
+          }
+          const webdriver = await builder.build();
           session["driver"] = webdriver;
 
           // Set faster page load timeout
@@ -297,7 +327,10 @@ export const mcpSelenium = {
       };
 
       [
-        { name: 'start', description: "Start a new Selenium session", args: { url: z.string().describe("The URL to open in the browser") } },
+        { name: 'start', description: "Start a new Selenium session", args: {
+          url: z.string().describe("The URL to open in the browser"),
+          browser: z.enum(Object.keys(seleniumBrowsers) as [string, ...string[]]).describe(`Browser to use, defaults to ${config.selenium.browser}`).optional(),
+        } },
         { name: 'stop', description: "Stop a Selenium session", args: { sessionId: z.string().describe("The ID of the session to stop") } },
         { name: 'sessions', asResource: true, description: "Get all active Selenium sessions", args: {} },
         { name: 'openUrl', description: "Open a URL in the browser", args: { sessionId: z.string().describe("The ID of the session to open the URL in"), url: z.string().describe("The URL to open") } },

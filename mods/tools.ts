@@ -20,6 +20,7 @@ export const mcpTools = {
       { "file": "mods/rss.ts", "className": "mcpRSS" },
       { "file": "mods/selenium.ts", "className": "mcpSelenium" },
       { "file": "mods/mattpocock.ts", "className": "mcpMattpocock" },
+      { "file": "mods/chat/chat.ts", "className": "mcpChat" },
     ],
   },
 
@@ -34,6 +35,7 @@ export const mcpTools = {
 
   loadConfig: () => {
     let configFile = process.cwd() + '/config.json';
+    let foundMsg = 'No config flag found, using default config file:';
     const configFlag = process.argv.find(arg => arg.startsWith('-c'));
     const configFlagLong = process.argv.find(arg => arg.startsWith('--config='));
     if (configFlag) {
@@ -41,19 +43,19 @@ export const mcpTools = {
       if (configPath) {
         configFile = configPath;
       }
-      console.log('found -c ', configFile);
+      foundMsg = 'found -c ';
     } else if (configFlagLong) {
       const configPath = configFlagLong.split('=')[1];
       if (configPath) {
         configFile = configPath;
       }
-      console.log('found --config=', configFile);
-    } else {
-      console.log('No config flag found, using default config file:', configFile);
+      foundMsg = 'found --config=';
     }
 
     const config = mcpTools.loadConfigFile(configFile);
     mcpTools.setup(config);
+    // config.* logger is only available after setup
+    config.log(foundMsg, configFile);
     return config;
   },
 
@@ -123,7 +125,8 @@ export const mcpTools = {
 
       config.logprefixes = config.logprefixes ?? ['🦄 ', '✨ ', '🌈 ', '🦋 ', '💫 ', '💖 ', '🌸 '];
       config.echo = (level, ...msg) => {
-        level = level || console.log;
+        //level = level || console.log;
+        level = console.error;
         config.logger(...msg);
         const prefix = config.logprefixes[Math.floor(Math.random() * config.logprefixes.length)];
         const timestamp = new Date().toISOString();
@@ -140,6 +143,7 @@ export const mcpTools = {
       };
 
       config.log = config.logger;
+      config.debug = (...msg) => config.echo(console.debug, "🐛", ...msg);
       config.info = (...msg) => config.echo(console.log, "ℹ️", ...msg);
       config.success = (...msg) => config.echo(console.log, "✅", ...msg);
       config.warn = (...msg) => config.echo(console.warn, "⚠️", ...msg);
@@ -148,7 +152,7 @@ export const mcpTools = {
       const prefixFlag = process.argv.find(arg => arg.startsWith('-p'));
       const prefixFlagLong = process.argv.find(arg => arg.startsWith('--serviceprefix='));
       if (prefixFlag) {
-        console.log('found -p');
+        config.log('found -p');
         const prefix = process.argv[process.argv.indexOf(prefixFlag) + 1];
         if (prefix) {
           config.prefix = prefix;

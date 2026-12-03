@@ -7,6 +7,10 @@
   "scripts": {
     "cli": "node --experimental-strip-types mcp.ts",
     "server": "node --experimental-strip-types mcp.ts --rainbowroad",
+    "mcp:add": "node scripts/claude-mcp-add.mjs",
+    "paperclip:register": "node scripts/paperclip-register.mjs",
+    "paperclip": "npx paperclipai run",
+    "paperclip:install": "npx paperclipai onboard --yes",
     "test": "jest --config jest.config.ts --silent --maxWorkers=50% --forceExit --detectOpenHandles --coverage --passWithNoTests",
     "pull": "git submodule update --init --recursive && git pull --recurse-submodules",
     "push": "git submodule foreach git push && git push"
@@ -23,7 +27,7 @@
   },
   "homepage": "https://github.com/vralfy/unicorn#readme",
   "dependencies": {
-    "@gitbeaker/rest": "^43.0.0",
+    "@gitbeaker/rest": "^43.8.0",
     "@modelcontextprotocol/sdk": "^1.0.0",
     "bitbucket": "^2.0.0",
     "confluence-api": "^1.0.0",
@@ -41,7 +45,7 @@
     "@types/selenium-webdriver": "^4.35.6",
     "jest": "^30.0.0",
     "jest-junit": "^17.0.0",
-    "ts-jest": "^29.0.0",
+    "ts-jest": "^29.4.3",
     "ts-node": "^10.0.0",
     "tslib": "^2.0.0",
     "typescript": "^6.0.0"
